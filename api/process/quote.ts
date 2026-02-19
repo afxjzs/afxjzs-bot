@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { Receiver } from "@upstash/qstash";
-import { enrichQuote } from "../../lib/connectors/claude";
-import { addQuote } from "../../lib/connectors/notion";
+import { enrichQuote, checkForDuplicate } from "../../lib/connectors/claude";
+import { addQuote, searchSimilarQuotes } from "../../lib/connectors/notion";
 import { sendMessage } from "../../lib/connectors/telegram";
 import type { QuoteJob } from "../../lib/types";
 
@@ -53,6 +53,22 @@ export default async function handler(
   const { quote, chat_id, message_id } = JSON.parse(rawBody) as QuoteJob;
 
   try {
+    // ── Dupe check before doing any expensive work ──────────────────────────
+    const candidates = await searchSimilarQuotes(quote);
+    if (candidates.length > 0) {
+      const dupeResult = await checkForDuplicate(quote, candidates);
+      if (dupeResult.isDuplicate) {
+        await sendMessage(
+          chat_id,
+          `⚠️ *Already in there*\n\n_"${dupeResult.matchingQuote}"_\n— ${dupeResult.matchingAuthor}\n\nSend \`add anyway: ${quote}\` if you want to add it regardless.`,
+          message_id
+        );
+        res.status(200).json({ ok: true, duplicate: true });
+        return;
+      }
+    }
+
+    // ── No duplicate — enrich and add ───────────────────────────────────────
     const enriched = await enrichQuote(quote);
     await addQuote(enriched);
 
