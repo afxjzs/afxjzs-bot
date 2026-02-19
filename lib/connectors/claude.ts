@@ -24,15 +24,18 @@ export async function enrichQuote(quote: string): Promise<EnrichedQuote> {
     messages: [
       {
         role: "user",
-        content: `You are a quote researcher. Given a quote, return a JSON object with:
+        content: `You are a quote researcher. Given a message containing a quote (possibly with a label like "quote:", surrounding quotation marks, or an attribution like "- Author"), extract and research it.
 
-- author: Full name of who said/wrote it. "Unknown" if genuinely unclear.
+Return a JSON object with:
+
+- quote: The clean quote text ONLY. Strip any prefix (e.g. "quote:"), surrounding quotation marks, and any trailing attribution (e.g. "- GZA", "— Voltaire"). Just the words of the quote itself.
+- author: Full name of who said/wrote it. Use any attribution hint in the message. "Unknown" if genuinely unclear.
 - date: Year or approximate period (e.g. "1851", "~400 BC", "2003"). Empty string if unknown.
 - confidence: "high" | "medium" | "low" — how confident are you about the attribution?
-- notes: 1–2 sentences of interesting context (origin, misattribution history, etc.)
+- notes: 1–2 sentences of interesting context (origin, misattribution history, etc.). Do NOT include confidence level here.
 - tags: Array of 2–5 tags from this list only: [${TAGS.join(", ")}]
 
-Quote: "${quote}"
+Message: "${quote}"
 
 Respond ONLY with valid JSON. No markdown, no explanation.`,
       },
@@ -45,5 +48,10 @@ Respond ONLY with valid JSON. No markdown, no explanation.`,
   // Strip markdown code fences if Claude adds them anyway
   const json = raw.replace(/^```(?:json)?\n?/m, "").replace(/```$/m, "").trim();
 
-  return JSON.parse(json) as EnrichedQuote;
+  const enriched = JSON.parse(json) as EnrichedQuote;
+
+  // Strip any surrounding quotation marks Claude leaves on the quote text
+  enriched.quote = enriched.quote.replace(/^["'"'\u201C\u201D]+|["'"'\u201C\u201D]+$/g, "").trim();
+
+  return enriched;
 }

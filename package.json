@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "vercel dev",
     "deploy": "vercel --prod",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "migrate:dry": "DRY_RUN=true npx ts-node --project tsconfig.script.json scripts/migrate-quotes.ts",
+    "migrate": "npx ts-node --project tsconfig.script.json scripts/migrate-quotes.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.0",
@@ -15,6 +17,7 @@
   },
   "devDependencies": {
     "@vercel/node": "^4.0.0",
+    "ts-node": "^10.9.2",
     "typescript": "^5.4.0"
   }
 }

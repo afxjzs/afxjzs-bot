@@ -6,11 +6,13 @@ export interface QuoteJob {
 }
 
 export interface EnrichedQuote {
+  quote: string;       // cleaned quote text only, no attribution or prefix
   author: string;
   date: string;
   confidence: "high" | "medium" | "low";
   notes: string;
   tags: string[];
+  sourceUrl?: string;  // original source link (tweet, article, etc.) — not from Claude
 }
 
 // Extendable job type for future processors

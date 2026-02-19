@@ -54,7 +54,7 @@ export default async function handler(
 
   try {
     const enriched = await enrichQuote(quote);
-    await addQuote(quote, enriched);
+    await addQuote(enriched);
 
     const emoji = CONFIDENCE_EMOJI[enriched.confidence] ?? "❓";
     const tagList = enriched.tags.join(", ");
@@ -62,7 +62,7 @@ export default async function handler(
 
     await sendMessage(
       chat_id,
-      `${emoji} *Added to Notion*\n\n*Author:* ${enriched.author}${datePart}\n*Tags:* ${tagList}\n\n${enriched.notes}`,
+      `${emoji} *Added to Notion*\n\n_"${enriched.quote}"_\n\n*Author:* ${enriched.author}${datePart}\n*Tags:* ${tagList}\n\n${enriched.notes}`,
       message_id
     );
 
